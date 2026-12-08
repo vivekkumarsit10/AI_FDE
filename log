@@ -1,0 +1,93 @@
+/* Copyright (c) 2025, Oracle and/or its affiliates */
+
+define(['oj-sp/spectra-shell/config/config'], function() {
+  'use strict';
+
+  class AppModule {
+
+    /**
+     * Returns the display name for the logged-in user (fullName with username fallback).
+     * @param {Object} user
+     * @return {string}
+     */
+    getUserDisplayName(user) {
+      if (!user) {
+        return '';
+      }
+      const full = user.fullName !== null && user.fullName !== undefined ? String(user.fullName).trim() : '';
+      if (full) {
+        return full;
+      }
+      const uname = user.username !== null && user.username !== undefined ? String(user.username).trim() : '';
+      return uname;
+    }
+
+    /**
+     * Derives 1-2 uppercase initials from the logged-in user's fullName or username.
+     * @param {Object} user
+     * @return {string}
+     */
+    getUserInitials(user) {
+      const name = this.getUserDisplayName(user);
+      if (!name) {
+        return '';
+      }
+      const cleaned = (name.includes('@') && !name.includes(' ')) ? name.split('@')[0] : name;
+      if (cleaned.includes(',')) {
+        const commaParts = cleaned.split(',').map((s) => s.trim()).filter(Boolean);
+        if (commaParts.length >= 2) {
+          return (commaParts[1].charAt(0) + commaParts[0].charAt(0)).toUpperCase();
+        }
+      }
+      const parts = cleaned.split(/[\s._-]+/).filter(Boolean);
+      if (parts.length >= 2) {
+        return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+      }
+      if (parts.length === 1) {
+        return parts[0].slice(0, 2).toUpperCase();
+      }
+      return '';
+    }
+
+    /**
+     * Opens or closes the header user profile popup anchored to the badge button.
+     * @param {Event} event
+     */
+    toggleUserProfilePopup(event) {
+      const targetEl = event && event.currentTarget ? event.currentTarget : null;
+      const wrapper = targetEl && typeof targetEl.closest === 'function'
+        ? targetEl.closest('.user-profile-wrapper')
+        : null;
+      const popup = (wrapper && wrapper.querySelector('oj-popup')) || document.getElementById('userProfilePopup');
+      const anchor = (wrapper && wrapper.querySelector('.user-profile-badge-btn')) || targetEl || document.getElementById('userProfileBtn');
+      if (!popup) {
+        return;
+      }
+      if (typeof popup.isOpen === 'function' && popup.isOpen()) {
+        popup.close();
+      } else if (typeof popup.open === 'function') {
+        popup.open(anchor || '#userProfileBtn');
+      }
+    }
+
+    /**
+     * Closes the active header user profile popup.
+     * @param {Event} event
+     */
+    closeUserProfilePopup(event) {
+      const targetEl = event && event.currentTarget ? event.currentTarget : null;
+      const directPopup = targetEl && typeof targetEl.closest === 'function'
+        ? targetEl.closest('oj-popup')
+        : null;
+      const wrapper = targetEl && typeof targetEl.closest === 'function'
+        ? targetEl.closest('.user-profile-wrapper')
+        : null;
+      const popup = directPopup || (wrapper && wrapper.querySelector('oj-popup')) || document.getElementById('userProfilePopup');
+      if (popup && typeof popup.close === 'function') {
+        popup.close();
+      }
+    }
+  }
+
+  return AppModule;
+});
